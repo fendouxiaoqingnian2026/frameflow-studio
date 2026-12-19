@@ -70,17 +70,21 @@ class TestSubtitle(unittest.TestCase):
         self.assertTrue(all(not line.endswith("·") for line in lines))
 
     def test_cues_within_shot(self):
+        long_line = "第一镜的台词比较长，需要分成两到三行，这样才不会超出字幕安全区域，也不会一屏堆满字。"
         shots = layout(
-            [Shot(id="S01", index=1, duration=5, prompt="a", subtitle="第一镜的台词，分两句说。"),
+            [Shot(id="S01", index=1, duration=5, prompt="a", subtitle=long_line),
              Shot(id="S02", index=2, duration=5, prompt="b", subtitle="第二镜的台词。")],
             fps=30,
         )
         cues = sub.build_cues(shots)
-        self.assertEqual(len(cues), 3)
+        self.assertGreaterEqual(len(cues), 3)
         for cue in cues:
             self.assertGreater(cue.end, cue.start)
             self.assertLessEqual(cue.end, 10.0 + 1e-6)
-        self.assertEqual([c.index for c in cues], [1, 2, 3])
+            self.assertLessEqual(len(cue.text), 18)
+        self.assertEqual([c.index for c in cues], list(range(1, len(cues) + 1)))
+        for prev, nxt in zip(cues, cues[1:]):
+            self.assertGreaterEqual(nxt.start, prev.start)
 
     def test_srt_time_format(self):
         self.assertEqual(sub.format_srt_time(3661.5), "01:01:01,500")
