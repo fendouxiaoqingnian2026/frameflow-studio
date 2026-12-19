@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# 运行产物
+projects/*/
+!projects/.gitkeep
+demo/preview.mp4
+demo/_probe*
+demo_build.log
+
+# 环境与系统
+.env
+.DS_Store
+Thumbs.db
+*.log

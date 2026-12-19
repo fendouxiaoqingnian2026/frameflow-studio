@@ -1,0 +1,48 @@
+# 一体化启动：backend + frontend（ComfyUI 可选，用 profile 打开）
+#
+#   docker compose up -d                   # 只起 web + api（Mock 模式可用）
+#   docker compose --profile gpu up -d     # 同时起 ComfyUI（需要 NVIDIA 容器运行时）
+#
+services:
+  backend:
+    build: ./backend
+    environment:
+      FRAMEFLOW_LLM: ${FRAMEFLOW_LLM:-auto}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      COMFYUI_URL: ${COMFYUI_URL:-}
+      COMFYUI_IMAGE_WORKFLOW: ${COMFYUI_IMAGE_WORKFLOW:-}
+      COMFYUI_VIDEO_WORKFLOW: ${COMFYUI_VIDEO_WORKFLOW:-}
+      FRAMEFLOW_TTS: ${FRAMEFLOW_TTS:-auto}
+      FRAMEFLOW_X264_PRESET: ${FRAMEFLOW_X264_PRESET:-medium}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./projects:/app/projects
+      - ./demo:/app/demo:ro
+      - ./workflows:/app/workflows:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  comfyui:
+    image: comfyanonymous/comfyui:latest
+    profiles: ["gpu"]
+    ports:
+      - "8188:8188"
+    volumes:
+      - ./comfyui/models:/app/models
+      - ./comfyui/output:/app/output
+      - ./workflows:/app/user/default/workflows:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
