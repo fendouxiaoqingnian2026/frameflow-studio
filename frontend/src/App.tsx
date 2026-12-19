@@ -34,7 +34,13 @@ export default function App() {
   }
 
   function load(id: string) {
-    api.project(id).then(setView).catch((e) => setView(null) || setError(String(e)));
+    api
+      .project(id)
+      .then(setView)
+      .catch((e) => {
+        setView(null);
+        setError(String(e));
+      });
   }
 
   async function createProject() {
