@@ -1,0 +1,65 @@
+# ComfyUI 图生视频工作流（API 格式）· Wan2.1 I2V
+# 这是「图生视频」环节的接入点：把首帧推成动态镜头。
+# 注意：{"__var__": "image"} 需要换成你本机的 LoadImage 输入（先把首帧上传到 ComfyUI /upload/image）。
+{
+  "1": {
+    "class_type": "WanImageToVideo",
+    "inputs": {
+      "width": 832,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "positive": ["2", 0],
+      "negative": ["3", 0],
+      "vae": ["5", 0],
+      "start_image": ["4", 0]
+    }
+  },
+  "2": {
+    "class_type": "CLIPTextEncode",
+    "inputs": { "text": {"__var__": "prompt"}, "clip": ["6", 0] }
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": { "text": "模糊, 变形, 水印, 低清", "clip": ["6", 0] }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "inputs": { "image": {"__var__": "image"} }
+  },
+  "5": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "wan_2.1_vae.safetensors" }
+  },
+  "6": {
+    "class_type": "CLIPLoader",
+    "inputs": { "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan" }
+  },
+  "7": {
+    "class_type": "UNETLoader",
+    "inputs": { "unet_name": "wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors", "weight_dtype": "fp8_e4m3fn" }
+  },
+  "8": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": {"__var__": "seed"},
+      "steps": 30,
+      "cfg": 5.0,
+      "sampler_name": "uni_pc",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": ["7", 0],
+      "positive": ["1", 0],
+      "negative": ["1", 1],
+      "latent_image": ["1", 2]
+    }
+  },
+  "9": {
+    "class_type": "VAEDecode",
+    "inputs": { "samples": ["8", 0], "vae": ["5", 0] }
+  },
+  "10": {
+    "class_type": "SaveAnimatedWEBP",
+    "inputs": { "images": ["9", 0], "filename_prefix": "frameflow_i2v", "fps": 16, "lossless": false, "quality": 90, "method": "default" }
+  }
+}
