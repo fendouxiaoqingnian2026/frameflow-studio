@@ -1,0 +1,5 @@
+# 可选的重型依赖：只有跑真实模型/真实转写时才需要
+# pip install -r requirements-ml.txt
+faster-whisper>=1.0
+kokoro>=0.3
+soundfile>=0.12
